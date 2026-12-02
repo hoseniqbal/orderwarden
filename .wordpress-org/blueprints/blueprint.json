@@ -1,0 +1,44 @@
+{
+ "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+ "landingPage": "/wp-admin/admin.php?page=orderwarden",
+ "preferredVersions": {
+  "php": "8.2",
+  "wp": "latest"
+ },
+ "login": true,
+ "steps": [
+  {
+   "step": "installPlugin",
+   "pluginData": {
+    "resource": "wordpress.org/plugins",
+    "slug": "woocommerce"
+   },
+   "options": {
+    "activate": true
+   }
+  },
+  {
+   "step": "installPlugin",
+   "pluginData": {
+    "resource": "wordpress.org/plugins",
+    "slug": "orderwarden"
+   },
+   "options": {
+    "activate": true
+   }
+  },
+  {
+   "step": "setSiteOptions",
+   "options": {
+    "woocommerce_onboarding_profile": {
+     "skipped": true
+    },
+    "blogname": "Green Leaf Store"
+   }
+  },
+  {
+   "step": "runPHP",
+   "code": "<?php\nrequire '/wordpress/wp-load.php';\nglobal $wpdb;\nOrderWarden_Logger::install();\n$t = $wpdb->prefix . 'orderwarden_events';\n$now = time();\nupdate_option( 'orderwarden_armed', array( 'classic' => $now - 9 * DAY_IN_SECONDS, 'store_api' => $now - 9 * DAY_IN_SECONDS, 'pay' => $now - 9 * DAY_IN_SECONDS ), false );\n$reasons = array( 'missing', 'missing', 'missing', 'missing', 'bad_signature', 'expired', 'too_fast', 'too_fast', 'agent_mismatch', 'malformed' );\n$channels = array( 'store_api', 'store_api', 'store_api', 'classic', 'classic', 'pay' );\n$nets = array( '203.0.113.', '198.51.100.', '192.0.2.' );\n$uas = array( 'python-requests/2.31.0', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'curl/8.4.0', 'Go-http-client/2.0' );\n$blocked = 0; $verified = 0; $rows = array();\nfor ( $d = 6; $d >= 0; $d-- ) {\n\t$n = ( 0 === $d ) ? 47 : ( 2 === $d ? 212 : rand( 18, 60 ) );\n\tfor ( $i = 0; $i < $n; $i++ ) {\n\t\t$ts = $now - $d * DAY_IN_SECONDS - rand( 0, ( 0 === $d ? 6 : 23 ) * HOUR_IN_SECONDS );\n\t\t$ip = $nets[ array_rand( $nets ) ] . rand( 2, 250 );\n\t\t$rows[] = array( 'created_at' => gmdate( 'Y-m-d H:i:s', $ts ), 'event' => 'blocked', 'reason' => $reasons[ array_rand( $reasons ) ], 'channel' => $channels[ array_rand( $channels ) ], 'ip_masked' => OrderWarden_Request::mask_ip( $ip ), 'ip_hash' => hash( 'sha256', $ip ), 'user_agent' => $uas[ array_rand( $uas ) ] );\n\t\t$blocked++;\n\t}\n\t$v = rand( 9, 16 );\n\tfor ( $i = 0; $i < $v; $i++ ) {\n\t\t$ts = $now - $d * DAY_IN_SECONDS - rand( 0, ( 0 === $d ? 6 : 23 ) * HOUR_IN_SECONDS );\n\t\t$rows[] = array( 'created_at' => gmdate( 'Y-m-d H:i:s', $ts ), 'event' => 'verified', 'reason' => '', 'channel' => $channels[ array_rand( $channels ) ], 'ip_masked' => '', 'ip_hash' => '', 'user_agent' => '' );\n\t\t$verified++;\n\t}\n}\nusort( $rows, function ( $a, $b ) { return strcmp( $a['created_at'], $b['created_at'] ); } );\nforeach ( $rows as $r ) { $wpdb->insert( $t, $r ); }\nupdate_option( 'orderwarden_stats', array( 'since' => $now - 9 * DAY_IN_SECONDS, 'blocked' => $blocked + 1240, 'verified' => $verified + 61 ), false );\n$first = array( 'James', 'Maria', 'John', 'Linda', 'Robert', 'Emily', 'David', 'Sarah' );\n$last = array( 'Smith', 'Brown', 'Lee', 'Garcia', 'Miller', 'Davis', 'Wilson', 'Moore' );\nfor ( $i = 0; $i < 60; $i++ ) {\n\t$o = wc_create_order();\n\t$o->set_billing_first_name( $first[ array_rand( $first ) ] );\n\t$o->set_billing_last_name( $last[ array_rand( $last ) ] );\n\t$o->set_billing_email( 'buyer' . rand( 1000, 9999 ) . '@example.com' );\n\t$o->set_total( 1.00 );\n\t$o->set_status( 'failed' );\n\t$o->set_date_created( $now - rand( 3, 6 ) * DAY_IN_SECONDS - rand( 0, 3600 ) );\n\t$o->save();\n}\necho \"ok $blocked $verified\";\n"
+  }
+ ]
+}
