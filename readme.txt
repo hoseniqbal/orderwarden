@@ -63,7 +63,7 @@ Yes. The token is fetched by a small script after the page loads, so a cached pa
 
 = Does it send my data anywhere? =
 
-No. All checks run on your own server. OrderWarden makes no external requests.
+All checks run on your own server and OrderWarden makes no requests to outside services. The only thing that leaves your site is the optional attack alert email, sent through your site's own email setup to the address you choose (the site admin email by default).
 
 = I use a custom or headless checkout. =
 
